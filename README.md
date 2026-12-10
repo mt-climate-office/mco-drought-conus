@@ -204,9 +204,12 @@ Each spec produces a slug appended to all output filenames:
 
 | Spec | Description | Output slug |
 |------|-------------|-------------|
-| `rolling:N` | Last N years from current date | `rolling-N` |
+| `rolling:N` | The N complete years before the current year (in 2026: 1996–2025; in 2027: 1997–2026) | `rolling-N` |
 | `fixed:YYYY:YYYY` | Fixed year range (inclusive) | `fixed-YYYY-YYYY` |
-| `full` | All years from `START_YEAR` to present | `full` |
+| `full` | All years from `START_YEAR` through the year before the current year | `full` |
+
+The current year is never part of its own reference period: each period is
+compared against a distribution built only from earlier years.
 
 Multiple specs are comma-separated. Each produces its own set of output files:
 

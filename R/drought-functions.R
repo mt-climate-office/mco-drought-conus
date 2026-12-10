@@ -221,11 +221,10 @@ nonparam_fit_eddi = function(reference_distribution, current_val, climatology_le
   ref = ref[is.finite(ref)]
   if (length(ref) < 3 || !is.finite(current_val)) return(NA)
 
-  # If current_val is already the last element of ref (rolling/full mode),
-  # rank within the n-sample directly. Otherwise (fixed-outside-range mode),
-  # append current_val and rank within the (n+1)-sample.
-  current_in_ref = isTRUE(all.equal(ref[length(ref)], current_val))
-  sample = if (current_in_ref) ref else c(ref, current_val)
+  # The reference never contains the current period (the current year is
+  # excluded from every CLIM_PERIODS mode), so append current_val and rank it
+  # within the (n+1)-sample.
+  sample = c(ref, current_val)
   n = length(sample)
 
   rank_c = rank(-sample)[n]
