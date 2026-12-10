@@ -317,10 +317,14 @@ build_tiles_from_extent = function(dx = 2, dy = 2, r_for_align, edge_buf_deg = N
 #' Parse the CLIM_PERIODS environment variable into a list of climatology specs.
 #'
 #' Supported formats:
-#'   "rolling:30"        — most recent 30 years ending at the latest date
+#'   "rolling:30"        — the 30 complete years before the current year
+#'                         (in 2026: 1996-2025; in 2027: 1997-2026)
 #'   "fixed:1991:2020"   — fixed reference period 1991-2020
-#'   "full"              — use all available years
+#'   "full"              — all available years before the current year
 #'   "rolling:30,fixed:1991:2020" — multiple periods (comma-separated)
+#'
+#' The current year (the year of the latest date) is never part of the
+#' reference period in any mode; see ref_period_indices().
 #'
 #' Each spec is a list with: mode, years, start, end, slug (for file naming).
 #' @param env_val Character string in the format above.
@@ -350,7 +354,13 @@ parse_clim_periods = function(env_val = "rolling:30") {
 #' series (i.e. one per year), then filters to those falling within the
 #' climatology reference period. For example, if the latest date is 2026-03-10
 #' and clim_spec is rolling:30, this returns the indices for March 10 in each
-#' of the years 1997-2026.
+#' of the years 1996-2025.
+#'
+#' The current year (the year of the latest date) is excluded in every mode, so
+#' the period being evaluated never contributes to its own reference
+#' distribution. rolling:N is the N years before the current year, full is every
+#' earlier year, and a fixed range that happens to cover the current year has
+#' that year dropped.
 #'
 #' @param dates Date vector (the full time series).
 #' @param clim_spec A single clim_spec list from parse_clim_periods().
@@ -360,14 +370,15 @@ ref_period_indices = function(dates, clim_spec) {
   md_last = format(d_last, "%m-%d")
   idx     = which(format(dates, "%m-%d") == md_last)
   yrs     = as.integer(format(dates[idx], "%Y"))
+  yr_cur  = as.integer(format(d_last, "%Y"))
   keep = switch(clim_spec$mode,
-    rolling = which(yrs >= (as.integer(format(d_last, "%Y")) - clim_spec$years + 1L)),
+    rolling = which(yrs >= (yr_cur - clim_spec$years) & yrs < yr_cur),
     fixed   = {
       if (is.na(clim_spec$start) || is.na(clim_spec$end))
         stop("fixed mode requires start and end years.")
-      which(yrs >= clim_spec$start & yrs <= clim_spec$end)
+      which(yrs >= clim_spec$start & yrs <= clim_spec$end & yrs < yr_cur)
     },
-    full    = seq_along(yrs),
+    full    = which(yrs < yr_cur),
     stop("Unknown CLIM_PERIODS mode: ", clim_spec$mode)
   )
   idx[keep]
@@ -400,8 +411,8 @@ build_slice_groups = function(n_days, dates, clim_spec) {
 #' Returns the integer index sequence for the n_days-long window ending at
 #' the last date in the series. Used to extract the "current" period that
 #' all metrics are normalized against. Distinct from build_slice_groups,
-#' which returns reference-distribution windows that may not include the
-#' current period (e.g. fixed:1991:2020 when the current year is 2026).
+#' which returns reference-distribution windows that never include the
+#' current period (the current year is excluded from every reference mode).
 #'
 #' @param n_days Integer. Window length in days.
 #' @param dates Date vector (the full time series).
@@ -802,9 +813,9 @@ MIN_YEARS = 10L
 #' This is the core computation function. For each timescale (e.g. 30d, 90d, wy):
 #'
 #' 1. Build the `integ` matrix (pixels x reference years) from build_slice_groups,
-#'    representing the reference distribution. For rolling/full this includes the
-#'    current year as its last column; for fixed it may not (e.g. fixed:1991:2020
-#'    with current=2026 produces a 30-column ref distribution that excludes 2026).
+#'    representing the reference distribution. The current year is never one
+#'    of its columns (e.g. rolling:30 with current=2026 produces a 30-column ref
+#'    distribution covering 1996-2025).
 #'
 #' 2. Compute current_vals separately as a vector [pixels] from
 #'    current_window_indices() — always the window ending at d_last. All metrics
@@ -888,9 +899,8 @@ compute_metrics_generic = function(vals, dates, base_r, timescale_info,
       for (g in seq_along(groups)) integ[, g] = fn(vals, groups[[g]])
 
       # Current-period values: window ending at d_last, computed independently
-      # of the reference distribution. For rolling/full this matches integ[, ncol]
-      # exactly; for fixed-outside-range it is the value being normalized against
-      # the reference distribution.
+      # of the reference distribution, which never contains the current year.
+      # This is the value being normalized against the reference distribution.
       current_vals = if (is.null(cur_idx)) rep(NA_real_, nrow(vals)) else fn(vals, cur_idx)
 
       # finite_counts cached alongside so it is not recomputed per spec.
