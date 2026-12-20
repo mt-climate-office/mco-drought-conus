@@ -468,7 +468,7 @@ No Terraform changes are needed for code-only updates.
 | `subnet_ids` | List of subnet IDs for Fargate tasks (must have internet access) |
 | `extra_security_group_ids` | Existing security group(s) to attach to Fargate tasks |
 | `s3_bucket_name` | S3 bucket for outputs (default: `mco-gridmet`) |
-| `cloudfront_distribution_id` | Distribution fronting the bucket (`data2.climate.umt.edu`); enables post-publish invalidation of `latest/` (optional) |
+| `cloudfront_distribution_id` | Distribution fronting the bucket (`data2.climate.umt.edu`); enables post-publish invalidation of `latest/`. Defaults to `E24I4W0YAJ2A27` (data2); set `""` to turn invalidation off |
 
 ---
 
