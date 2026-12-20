@@ -78,9 +78,7 @@ mco-drought-conus/
 │   └── run_test.sh        # Lightweight test harness for development
 ├── scripts/
 │   ├── ecr-push.sh                  # Build and push Docker image to ECR
-│   ├── deploy-storage-browser.sh    # Build and deploy the storage browser web app
 │   └── backfill-cache-control.sh    # One-time: stamp Cache-Control on existing latest/ objects
-├── storage-browser/       # React web app for browsing S3 outputs
 ├── terraform/             # AWS infrastructure (see Cloud Architecture below)
 │   ├── main.tf
 │   ├── variables.tf
@@ -94,7 +92,6 @@ mco-drought-conus/
 │   ├── scheduler.tf
 │   ├── cloudwatch.tf
 │   ├── efs.tf                  # Tombstone: EFS unused (S3 caching instead); kept so TF destroys it
-│   ├── storage-browser.tf      # Cognito guest creds + app bucket + CloudFront for storage browser
 │   └── terraform.tfvars.example
 ├── .github/
 │   └── workflows/
