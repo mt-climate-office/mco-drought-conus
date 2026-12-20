@@ -22,7 +22,12 @@ resource "aws_iam_role" "github_actions" {
       }
       Condition = {
         StringLike = {
-          "token.actions.githubusercontent.com:sub" = "repo:mt-climate-office/mco-drought-conus:*"
+          # main only (mco-aws ADR 0003): the name form, and the rename-proof
+          # <org>@<owner_id>/<repo>@<repository_id> form GitHub uses after a rename.
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:mt-climate-office/mco-drought-conus:ref:refs/heads/main",
+            "repo:mt-climate-office@35075063/mco-drought-conus@1083916669:ref:refs/heads/main",
+          ]
         }
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
