@@ -14,5 +14,6 @@ s3_bucket_name = "mco-gridmet"
 
 # CloudFront distribution fronting the bucket (data2.climate.umt.edu).
 # Managed outside this stack; set so the pipeline can invalidate latest/
-# paths after each publish. Leave unset to skip invalidation.
-# cloudfront_distribution_id = "EXXXXXXXXXXXXX"
+# paths after each publish. Defaults to data2 (E24I4W0YAJ2A27); set it to
+# "" to skip invalidation.
+# cloudfront_distribution_id = ""

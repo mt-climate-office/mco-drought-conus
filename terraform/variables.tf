@@ -124,10 +124,10 @@ variable "cloudfront_distribution_id" {
     The distribution itself is managed outside this stack; this ID is passed to the
     pipeline container (CLOUDFRONT_DISTRIBUTION_ID) so it can invalidate latest/
     paths after each publish, and grants the task role invalidation permission.
-    Leave empty to skip invalidation.
+    Defaults to the data2 distribution; set it to "" to skip invalidation.
   EOT
   type        = string
-  default     = ""
+  default     = "E24I4W0YAJ2A27"
 }
 
 variable "log_retention_days" {
