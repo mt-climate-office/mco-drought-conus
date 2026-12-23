@@ -34,6 +34,7 @@ resource "aws_cloudwatch_event_rule" "task_failed" {
       "$or" = [
         { containers = { exitCode = [{ "anything-but" = 0 }] } },
         { stopCode = ["TaskFailedToStart"] },
+        { stopCode = ["SpotInterruption"] },
         { stoppedReason = [
           { prefix = "CannotPullContainer" },
           { prefix = "ResourceInitializationError" },
