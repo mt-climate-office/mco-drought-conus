@@ -3,7 +3,7 @@ resource "aws_ecs_cluster" "drought" {
 
   setting {
     name  = "containerInsights"
-    value = "enabled"
+    value = "disabled" # since 2026-12-23 (mco-aws audit): little use for a one-shot task, and it costs
   }
 
   tags = local.common_tags
@@ -11,10 +11,10 @@ resource "aws_ecs_cluster" "drought" {
 
 resource "aws_ecs_cluster_capacity_providers" "drought" {
   cluster_name       = aws_ecs_cluster.drought.name
-  capacity_providers = ["FARGATE"]
+  capacity_providers = ["FARGATE", "FARGATE_SPOT"]
 
   default_capacity_provider_strategy {
-    capacity_provider = "FARGATE"
+    capacity_provider = "FARGATE_SPOT"
     weight            = 100
     base              = 1
   }
@@ -43,20 +43,20 @@ resource "aws_ecs_task_definition" "pipeline" {
       essential = true
 
       environment = [
-        { name = "TZ",                    value = "America/Denver" },
-        { name = "DATA_DIR",              value = "/data" },
-        { name = "PROJECT_DIR",           value = "/opt/app" },
-        { name = "CORES",                 value = tostring(var.container_cores) },
-        { name = "KEEP_TILES",            value = "0" },
-        { name = "CONUS_MASK",            value = "1" },
-        { name = "TILE_DX",               value = "2" },
-        { name = "TILE_DY",               value = "2" },
+        { name = "TZ", value = "America/Denver" },
+        { name = "DATA_DIR", value = "/data" },
+        { name = "PROJECT_DIR", value = "/opt/app" },
+        { name = "CORES", value = tostring(var.container_cores) },
+        { name = "KEEP_TILES", value = "0" },
+        { name = "CONUS_MASK", value = "1" },
+        { name = "TILE_DX", value = "2" },
+        { name = "TILE_DY", value = "2" },
         { name = "GRIDMET_REFRESH_YEARS", value = tostring(var.gridmet_refresh_years) },
-        { name = "START_YEAR",            value = tostring(var.start_year) },
-        { name = "CLIM_PERIODS",          value = var.clim_periods },
-        { name = "TIMESCALES",            value = var.timescales },
-        { name = "AWS_BUCKET",            value = var.s3_bucket_name },
-        { name = "AWS_DEFAULT_REGION",    value = var.aws_region },
+        { name = "START_YEAR", value = tostring(var.start_year) },
+        { name = "CLIM_PERIODS", value = var.clim_periods },
+        { name = "TIMESCALES", value = var.timescales },
+        { name = "AWS_BUCKET", value = var.s3_bucket_name },
+        { name = "AWS_DEFAULT_REGION", value = var.aws_region },
         { name = "CLOUDFRONT_DISTRIBUTION_ID", value = var.cloudfront_distribution_id },
       ]
 

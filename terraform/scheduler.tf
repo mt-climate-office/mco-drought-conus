@@ -9,8 +9,8 @@ resource "aws_scheduler_schedule" "nightly" {
     mode = "OFF" # start at exactly the scheduled time
   }
 
-  schedule_expression          = var.schedule_time      # cron(0 22 * * ? *)
-  schedule_expression_timezone = var.schedule_timezone  # America/Denver
+  schedule_expression          = var.schedule_time     # cron(0 22 * * ? *)
+  schedule_expression_timezone = var.schedule_timezone # America/Denver
 
   target {
     arn      = aws_ecs_cluster.drought.arn
@@ -18,8 +18,14 @@ resource "aws_scheduler_schedule" "nightly" {
 
     ecs_parameters {
       task_definition_arn = aws_ecs_task_definition.pipeline.arn
-      launch_type         = "FARGATE"
-      task_count          = 1
+      # Fargate Spot (since 2026-12-23, mco-aws audit). AWS can stop a
+      # Spot task with two minutes' warning; the task-failed rule
+      # reports it, and the next scheduled run catches up.
+      capacity_provider_strategy {
+        capacity_provider = "FARGATE_SPOT"
+        weight            = 1
+      }
+      task_count = 1
 
       network_configuration {
         assign_public_ip = var.assign_public_ip
@@ -29,7 +35,7 @@ resource "aws_scheduler_schedule" "nightly" {
     }
 
     retry_policy {
-      maximum_retry_attempts       = 0    # do not retry; next run is tonight
+      maximum_retry_attempts       = 1    # Spot: one retry for a failed launch (not a stop mid-run)
       maximum_event_age_in_seconds = 3600 # drop if not started within 1 h
     }
   }
