@@ -61,3 +61,45 @@ resource "aws_s3_bucket_cors_configuration" "outputs" {
     max_age_seconds = 3600
   }
 }
+
+# Lifecycle (2026-12-23 mco-aws audit). The bucket is versioned and had no
+# rules, so every overwrite kept its old version for good.
+# - Noncurrent versions expire 30 days after they are replaced, and leftover
+#   delete markers and incomplete multipart uploads are cleaned up.
+# - Current objects move to Intelligent-Tiering after 30 days: S3 shifts each
+#   between access tiers by its own reads, with no retrieval fee. Objects
+#   under 128 KB are not moved (S3's default minimum for transitions).
+resource "aws_s3_bucket_lifecycle_configuration" "outputs" {
+  bucket = aws_s3_bucket.outputs.id
+
+  rule {
+    id     = "expire-noncurrent"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+
+    expiration {
+      expired_object_delete_marker = true
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  rule {
+    id     = "intelligent-tiering"
+    status = "Enabled"
+
+    filter {}
+
+    transition {
+      days          = 30
+      storage_class = "INTELLIGENT_TIERING"
+    }
+  }
+}
